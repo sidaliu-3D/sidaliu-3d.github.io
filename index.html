@@ -339,48 +339,6 @@ html,body { background:#000; color:var(--ink-soft); }
 a:focus-visible,button:focus-visible,input:focus-visible {outline-color:#ddd;}
 ::selection {background:#ddd;color:#000;}
 </style>
-
-<style id="gold-navigation">
-/* Deep golden yellow for navigation choices only. */
-:root { --menu-gold:#C49A24; --menu-selected-ink:#000; }
-.nav-primary > a,.main-nav > a,.main-nav .menu-button {
-  padding-inline:9px;
-  transition:background-color .14s ease,color .14s ease;
-}
-.nav-primary > a::after,.main-nav > a::after,.main-nav .menu-button::after {display:none;}
-.nav-primary > a.active,.main-nav > a.active,.main-nav .menu-button.active,
-.main-nav .dropdown.open > .menu-button,
-.main-nav .dropdown-panel a.active {
-  background:var(--menu-gold);color:var(--menu-selected-ink);
-}
-.main-nav a:focus-visible,.main-nav .menu-button:focus-visible,
-.main-nav a:active,.main-nav .menu-button:active {
-  background:var(--menu-gold);color:var(--menu-selected-ink);
-}
-.main-nav a:focus-visible,.main-nav .menu-button:focus-visible {outline:1px solid var(--menu-gold);outline-offset:2px;}
-.main-nav .dropdown-panel {padding:4px 0;}
-.main-nav .dropdown-panel a {transition:background-color .14s ease,color .14s ease;}
-@media (hover:hover) {
-  .main-nav .nav-primary > a:hover,.main-nav > a:hover,
-  .main-nav .menu-button:hover,.main-nav .dropdown-panel a:hover {
-    background:var(--menu-gold);color:var(--menu-selected-ink);
-  }
-}
-@media (hover:none) {
-  .main-nav .nav-primary > a:not(.active):not(:active):not(:focus-visible):hover,
-  .main-nav > a:not(.active):not(:active):not(:focus-visible):hover,
-  .main-nav .dropdown:not(.open) .menu-button:not(.active):not(:active):not(:focus-visible):hover,
-  .main-nav .dropdown-panel a:not(.active):not(:active):not(:focus-visible):hover {
-    background:transparent;color:#e8e8e8;
-  }
-}
-@media(max-width:760px){.main-nav .nav-primary > a,.main-nav > a,.main-nav .menu-button{padding-inline:6px;}}
-@media(max-width:680px){.main-nav{column-gap:8px;}}
-@media(prefers-reduced-motion:reduce){.main-nav a,.main-nav .menu-button{transition:none;}}
-
-/* Aptos only for captions beneath the carousel images. */
-.slide-caption, .slide-caption h1, .slide-caption p { font-family: Aptos, "Segoe UI", Arial, sans-serif; }
-</style>
 </head>
 <body>
 <div class="topbar">
@@ -549,72 +507,16 @@ a:focus-visible,button:focus-visible,input:focus-visible {outline-color:#ddd;}
 
   const dropdown = document.getElementById('researchMenu');
   const btn = dropdown.querySelector('.menu-button');
-  const nav = document.querySelector('.main-nav');
-  const links = Array.from(nav.querySelectorAll('a'));
-  let pinned = false;
-  let pointerInside = false;
-  function setOpen(open) {
-    dropdown.classList.toggle('open', open);
-    btn.setAttribute('aria-expanded', String(open));
-  }
-  function closeMenu() {
-    pinned = false;
-    setOpen(false);
-  }
-  function selectLink() {
-    const hash = window.location.hash || '#home';
-    const target = document.getElementById(hash.slice(1));
-    const selected = links.find(a => a.getAttribute('href') === hash)
-      || (target && target.closest('#research') ? links.find(a => a.getAttribute('href') === '#' + (target.closest('article[id]') || target).id) : null)
-      || (target && target.closest('#publications') ? links.find(a => a.getAttribute('href') === '#publications') : null);
-    links.forEach(a => {
-      const active = a === selected;
-      a.classList.toggle('active', active);
-      if (active) a.setAttribute('aria-current', 'location');
-      else a.removeAttribute('aria-current');
-    });
-    btn.classList.toggle('active', hash === '#research' || Boolean(selected && dropdown.contains(selected)));
-  }
-  dropdown.addEventListener('pointerenter', e => {
-    if (e.pointerType !== 'mouse') return;
-    pointerInside = true;
-    setOpen(true);
-  });
-  dropdown.addEventListener('pointerleave', e => {
-    if (e.pointerType !== 'mouse') return;
-    pointerInside = false;
-    if (!pinned && !dropdown.contains(document.activeElement)) setOpen(false);
-    else if (!pinned && document.activeElement === btn) setOpen(false);
-  });
   btn.addEventListener('click', () => {
-    pinned = !pinned;
-    setOpen(pinned);
+    const open = dropdown.classList.toggle('open');
+    btn.setAttribute('aria-expanded', String(open));
   });
-  dropdown.addEventListener('focusout', e => {
-    if (!dropdown.contains(e.relatedTarget) && !pointerInside) closeMenu();
-  });
-  document.addEventListener('click', e => {
-    if (!dropdown.contains(e.target)) closeMenu();
-  });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && dropdown.classList.contains('open')) {
-      closeMenu();
-      if (dropdown.contains(document.activeElement)) btn.focus();
+  document.addEventListener('click', (e) => {
+    if (!dropdown.contains(e.target)) {
+      dropdown.classList.remove('open');
+      btn.setAttribute('aria-expanded', 'false');
     }
   });
-  links.forEach(a => a.addEventListener('click', () => {
-    if (dropdown.contains(a) && dropdown.contains(document.activeElement)) btn.focus({preventScroll:true});
-    closeMenu();
-    // Update even when the same anchor is clicked again.
-    links.forEach(link => {
-      link.classList.toggle('active', link === a);
-      if (link === a) link.setAttribute('aria-current','location');
-      else link.removeAttribute('aria-current');
-    });
-    btn.classList.toggle('active',dropdown.contains(a));
-  }));
-  window.addEventListener('hashchange', selectLink);
-  selectLink();
 
   const search = document.getElementById('siteSearch');
   search.addEventListener('keydown', (e) => {
@@ -627,6 +529,6 @@ a:focus-visible,button:focus-visible,input:focus-visible {outline-color:#ddd;}
   });
 })();
 
-</script>
+document.querySelectorAll('.main-nav a').forEach(a=>a.addEventListener('click',()=>{document.querySelectorAll('.main-nav .nav-primary > a, .main-nav > a').forEach(x=>x.classList.toggle('active',x===a));document.getElementById('researchMenu').classList.remove('open');document.querySelector('.menu-button').setAttribute('aria-expanded','false')}));</script>
 </body>
 </html>
